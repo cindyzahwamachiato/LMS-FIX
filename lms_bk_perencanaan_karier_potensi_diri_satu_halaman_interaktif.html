@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS BK - Perencanaan Karier & Potensi Diri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        /* Konfigurasi warna kustom: Baby Blue dan Butter Yellow */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        babyblue: {
+                            50: '#f3f9ff',
+                            100: '#e3f1ff',
+                            200: '#c7e3ff',
+                            300: '#9fd0ff',
+                            400: '#6bb4fc',
+                            500: '#4294f0',
+                            600: '#2a75d6',
+                            700: '#215db0',
+                            800: '#1e4d8e',
+                            900: '#1c4275',
+                        },
+                        butter: {
+                            50: '#fffdf3',
+                            100: '#fff9db',
+                            200: '#fff0b3',
+                            300: '#ffe380',
+                            400: '#ffd147',
+                            500: '#f5b81e',
+                            600: '#d99611',
+                            700: '#b3740e',
+                            800: '#8f5b12',
+                            900: '#754b13',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafdff;
+        }
+        .tab-active {
+            background-color: #2a75d6;
+            color: #fffdf3;
+            box-shadow: 0 4px 12px -2px rgba(42, 117, 214, 0.35);
+        }
+        .glass-card {
+            background: rgba(255, 253, 243, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(199, 227, 255, 0.7);
+        }
+        /* Custom scrollbar bertema Baby Blue & Butter Yellow */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f3f9ff;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffe380;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9fd0ff;
+        }
+        /* Offset scroll agar tidak tertutup header sticky */
+        section[id] {
+            scroll-margin-top: 120px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Custom Notification Toast (Pengganti alert()) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Custom Modal Konfirmasi / Petunjuk Apps Script -->
+    <div id="script-modal" class="fixed inset-0 bg-babyblue-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-babyblue-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-babyblue-100 pb-4 mb-4">
+                <h3 class="text-xl font-bold text-babyblue-900 flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-butter-500"></i>
+                    Panduan Koneksi Google Sheets (Apps Script)
+                </h3>
+                <button onclick="closeScriptModal()" class="text-slate-400 hover:text-babyblue-700 p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-4 text-sm text-slate-600">
+                <p>Agar skor <strong>Diskusi, Refleksi/Kuis Game, Project Karier, dan Evaluasi Akhir</strong> otomatis tersimpan ke Excel (Google Sheets) milik Guru, ikuti langkah berikut:</p>
+                <ol class="list-decimal list-inside space-y-2 bg-butter-50 p-4 rounded-xl border border-butter-200">
+                    <li>Buka <strong>Google Sheets</strong> baru di akun Google Anda.</li>
+                    <li>Klik menu <strong>Ekstensi (Extensions) &gt; Apps Script</strong>.</li>
+                    <li>Hapus kode bawaan, lalu salin dan tempel kode di bawah ini:</li>
+                </ol>
+                <div class="relative">
+                    <pre id="apps-script-code" class="bg-babyblue-900 text-butter-200 p-4 rounded-xl text-xs overflow-x-auto font-mono leading-relaxed">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  
+  // Buat header otomatis jika baris pertama kosong
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Waktu", "Nama Siswa", "Kelas", "Skor Diskusi", "Skor Refleksi & Game", "Skor Project Karier", "Skor Evaluasi", "Rata-rata"]);
+  }
+  
+  var rata = ((Number(data.skorDiskusi) + Number(data.skorKuis) + Number(data.skorProject) + Number(data.skorEvaluasi)) / 4).toFixed(1);
+  
+  sheet.appendRow([
+    new Date(),
+    data.nama,
+    data.kelas,
+    data.skorDiskusi,
+    data.skorKuis,
+    data.skorProject,
+    data.skorEvaluasi,
+    rata
+  ]);
+  
+  return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  return ContentService.createTextOutput(JSON.stringify(rows)).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                    <button onclick="copyAppsScript()" class="absolute top-2 right-2 bg-butter-400 hover:bg-butter-500 text-babyblue-950 font-semibold text-xs px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Salin Kode
+                    </button>
+                </div>
+                <ol start="4" class="list-decimal list-inside space-y-2 bg-babyblue-50 p-4 rounded-xl border border-babyblue-200">
+                    <li>Klik <strong>Terapkan (Deploy) &gt; Deployment baru (New deployment)</strong>.</li>
+                    <li>Pilih jenis <strong>Aplikasi Web (Web App)</strong>.</li>
+                    <li>Atur <em>Yang memiliki akses (Who has access)</em> menjadi <strong>Siapa saja (Anyone)</strong>, lalu klik Terapkan.</li>
+                    <li>Salin <strong>URL Aplikasi Web</strong> yang muncul, dan tempelkan pada pengaturan URL Google Script di Dashboard Guru.</li>
+                </ol>
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button onclick="closeScriptModal()" class="bg-babyblue-600 hover:bg-babyblue-700 text-white px-5 py-2.5 rounded-xl font-medium transition">
+                    Mengerti & Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pembaca Media Interaktif di Dalam Halaman (Tanpa Pindah Halaman) -->
+    <div id="media-reader-modal" class="fixed inset-0 bg-babyblue-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl border border-babyblue-200 flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center border-b border-babyblue-100 pb-4 mb-4">
+                <div>
+                    <span id="media-reader-badge" class="px-2.5 py-0.5 bg-butter-100 text-babyblue-900 text-xs font-bold rounded-full border border-butter-200">Media Interaktif</span>
+                    <h3 id="media-reader-title" class="text-lg sm:text-xl font-bold text-babyblue-900 mt-1">Judul Media</h3>
+                </div>
+                <button onclick="closeMediaReader()" class="text-slate-400 hover:text-babyblue-700 bg-babyblue-50 hover:bg-babyblue-100 p-2.5 rounded-xl transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="flex-grow min-h-[380px] sm:min-h-[460px] rounded-2xl overflow-hidden border border-babyblue-200 bg-babyblue-50/40 relative">
+                <iframe id="media-reader-iframe" src="" class="w-full h-full min-h-[380px] sm:min-h-[460px]" frameborder="0" allowfullscreen></iframe>
+            </div>
+            <div class="mt-4 pt-3 border-t border-babyblue-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span><i class="fa-solid fa-circle-info text-babyblue-500 mr-1"></i> Tampilan terbuka langsung di halaman LMS tanpa meninggalkan ruang belajar.</span>
+                <button onclick="closeMediaReader()" class="bg-babyblue-600 hover:bg-babyblue-700 text-white font-semibold px-4 py-2 rounded-xl transition">
+                    Kembali ke Halaman Utama
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HALAMAN LOGIN ================= -->
+    <div id="login-view" class="flex-grow flex items-center justify-center p-4 bg-gradient-to-br from-babyblue-100 via-butter-50 to-babyblue-200">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-babyblue-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-babyblue-400 via-babyblue-500 to-butter-400 p-8 text-center text-white relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 bg-butter-200 rounded-full opacity-45"></div>
+                <div class="absolute -bottom-10 -left-10 w-28 h-28 bg-babyblue-700 rounded-full opacity-35"></div>
+                <div class="w-16 h-16 bg-butter-100/90 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl text-babyblue-700 shadow-inner border border-white/60">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white drop-shadow-sm">CareerPath LMS</h1>
+                <p class="text-butter-50 text-sm mt-1 font-medium">Bimbingan & Konseling • Perencanaan Karier</p>
+            </div>
+
+            <div class="p-8">
+                <!-- Toggle Peran Login -->
+                <div class="grid grid-cols-2 gap-2 p-1.5 bg-butter-100/80 rounded-xl mb-6 border border-butter-200">
+                    <button type="button" id="btn-role-siswa" onclick="switchLoginRole('siswa')" class="py-2.5 text-sm font-semibold rounded-lg transition bg-white text-babyblue-700 shadow-sm">
+                        <i class="fa-solid fa-user-graduate mr-1.5"></i> Siswa
+                    </button>
+                    <button type="button" id="btn-role-guru" onclick="switchLoginRole('guru')" class="py-2.5 text-sm font-semibold rounded-lg transition text-babyblue-800 hover:text-babyblue-950">
+                        <i class="fa-solid fa-chalkboard-user mr-1.5"></i> Guru BK
+                    </button>
+                </div>
+
+                <!-- Form Login Siswa -->
+                <form id="form-login-siswa" onsubmit="handleStudentLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-babyblue-800 mb-1.5">Nama Lengkap Siswa</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-babyblue-500">
+                                <i class="fa-regular fa-user"></i>
+                            </span>
+                            <input type="text" id="siswa-nama" required placeholder="Contoh: Budi Santoso" class="w-full pl-10 pr-4 py-3 bg-babyblue-50/50 border border-babyblue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-babyblue-400 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-babyblue-800 mb-1.5">Kelas / Jurusan</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-babyblue-500">
+                                <i class="fa-solid fa-school"></i>
+                            </span>
+                            <input type="text" id="siswa-kelas" required placeholder="Contoh: XI IPA 2 / XII TKJ 1" class="w-full pl-10 pr-4 py-3 bg-babyblue-50/50 border border-babyblue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-babyblue-400 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-babyblue-800 mb-1.5">Password Siswa</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-babyblue-500">
+                                <i class="fa-solid fa-key"></i>
+                            </span>
+                            <input type="password" id="siswa-password" required placeholder="Masukkan password siswa..." class="w-full pl-10 pr-4 py-3 bg-babyblue-50/50 border border-babyblue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-babyblue-400 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-babyblue-500 hover:bg-babyblue-600 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-babyblue-200 transition transform active:scale-[0.99] flex items-center justify-center gap-2 mt-2">
+                        <span>Masuk ke Ruang Belajar</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- Form Login Guru -->
+                <form id="form-login-guru" onsubmit="handleTeacherLogin(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-babyblue-800 mb-1.5">Nama Guru BK</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-butter-600">
+                                <i class="fa-solid fa-user-tie"></i>
+                            </span>
+                            <input type="text" id="guru-nama" required value="Guru Bimbingan Konseling" class="w-full pl-10 pr-4 py-3 bg-butter-50/70 border border-butter-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-butter-400 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-babyblue-800 mb-1.5">Kode Akses Guru (Default: guru123)</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-butter-600">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="guru-pin" required placeholder="Masukkan kode akses..." class="w-full pl-10 pr-4 py-3 bg-butter-50/70 border border-butter-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-butter-400 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-butter-400 hover:bg-butter-500 text-babyblue-950 font-bold py-3.5 rounded-xl shadow-lg shadow-butter-200 transition transform active:scale-[0.99] flex items-center justify-center gap-2 mt-2">
+                        <span>Masuk Dashboard Guru</span>
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PORTAL SISWA ================= -->
+    <div id="student-view" class="hidden flex-col min-h-screen">
+        <!-- Navbar Atas -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-babyblue-100 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-babyblue-400 to-butter-400 text-babyblue-950 rounded-xl flex items-center justify-center text-lg shadow-sm">
+                        <i class="fa-solid fa-compass"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-babyblue-900 text-lg block leading-none">CareerPath LMS</span>
+                        <span class="text-xs text-butter-700 font-semibold">Perencanaan Karier & Potensi Diri</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span id="nav-student-name" class="text-sm font-bold text-babyblue-900">Nama Siswa</span>
+                        <span id="nav-student-class" class="text-xs text-butter-700 font-semibold">Kelas</span>
+                    </div>
+                    <button onclick="logout()" class="p-2.5 text-slate-500 hover:text-babyblue-700 hover:bg-babyblue-50 rounded-xl transition flex items-center gap-1.5 text-sm font-medium" title="Keluar">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden md:inline">Keluar</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Navigasi Lompat Bagian (Smooth Scroll di Halaman yang Sama) -->
+            <div class="bg-butter-50/80 border-t border-babyblue-100 overflow-x-auto">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-babyblue-800 mr-1 hidden sm:inline">Lompat Bagian:</span>
+                    <button type="button" onclick="scrollToSection('section-pendahuluan', 'nav-btn-pendahuluan')" id="nav-btn-pendahuluan" class="section-nav-btn tab-active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-house-chimney"></i> 1. Pendahuluan
+                    </button>
+                    <button type="button" onclick="scrollToSection('section-materi', 'nav-btn-materi')" id="nav-btn-materi" class="section-nav-btn bg-white text-babyblue-800 hover:bg-babyblue-50 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 border border-babyblue-200">
+                        <i class="fa-solid fa-book-open-reader"></i> 2. Materi Pembelajaran
+                    </button>
+                    <button type="button" onclick="scrollToSection('section-aktivitas', 'nav-btn-aktivitas')" id="nav-btn-aktivitas" class="section-nav-btn bg-white text-babyblue-800 hover:bg-babyblue-50 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 border border-babyblue-200">
+                        <i class="fa-solid fa-shapes"></i> 3. Aktivitas TPACK
+                    </button>
+                    <button type="button" onclick="scrollToSection('section-evaluasi', 'nav-btn-evaluasi')" id="nav-btn-evaluasi" class="section-nav-btn bg-white text-babyblue-800 hover:bg-babyblue-50 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 border border-babyblue-200">
+                        <i class="fa-solid fa-file-signature"></i> 4. Evaluasi & Kirim Nilai
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Konten Utama Siswa (Seluruh Bagian Ditampilkan Berurutan dalam 1 Halaman) -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+            
+            <!-- Ringkasan Skor Real-time Bar -->
+            <div class="bg-white rounded-2xl p-4 border border-babyblue-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2 text-sm font-semibold text-babyblue-900">
+                    <i class="fa-solid fa-chart-line text-butter-500 text-lg"></i>
+                    <span>Progres Penilaian Kamu:</span>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <span class="px-3 py-1.5 rounded-lg bg-babyblue-50 text-babyblue-800 text-xs font-bold border border-babyblue-200">
+                        Diskusi: <span id="badge-skor-diskusi">0</span>/100
+                    </span>
+                    <span class="px-3 py-1.5 rounded-lg bg-butter-100 text-butter-900 text-xs font-bold border border-butter-300">
+                        Refleksi & Game: <span id="badge-skor-kuis">0</span>/100
+                    </span>
+                    <span class="px-3 py-1.5 rounded-lg bg-babyblue-100/80 text-babyblue-900 text-xs font-bold border border-babyblue-300">
+                        Project Karier: <span id="badge-skor-project">0</span>/100
+                    </span>
+                    <span class="px-3 py-1.5 rounded-lg bg-butter-200/70 text-butter-900 text-xs font-bold border border-butter-400">
+                        Evaluasi Akhir: <span id="badge-skor-evaluasi">0</span>/100
+                    </span>
+                </div>
+            </div>
+
+            <!-- ================= BAGIAN 1: PENDAHULUAN ================= -->
+            <section id="section-pendahuluan" class="space-y-8">
+                <!-- Sapaan ke Siswa -->
+                <div class="bg-gradient-to-r from-babyblue-500 via-babyblue-400 to-butter-400 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 max-w-3xl">
+                        <span class="inline-block px-3 py-1 bg-butter-100/90 text-babyblue-900 rounded-full text-xs font-bold tracking-wider uppercase mb-3 border border-white/50">
+                            Selamat Datang di Layanan Bimbingan Karier
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold mb-3 drop-shadow-sm">
+                            Halo, <span id="greeting-student-name" class="text-butter-100 underline decoration-wavy decoration-white">Sahabat Pembelajar</span>! 👋
+                        </h2>
+                        <p class="text-white/95 leading-relaxed text-sm sm:text-base font-medium">
+                            Masa depan yang cerah tidak terjadi secara kebetulan, melainkan dirancang sejak hari ini! Melalui modul pembelajaran digital ini, kamu akan diajak mengenal siapa dirimu sebenarnya—mulai dari minat, bakat, hingga potensi tersembunyi—untuk merancang peta jalan karier impianmu secara matang dan terarah.
+                        </p>
+                    </div>
+                    <i class="fa-solid fa-rocket absolute right-8 bottom-4 text-8xl text-white/20 hidden md:block"></i>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Tujuan Pembelajaran -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-babyblue-100 shadow-sm">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-12 h-12 rounded-2xl bg-babyblue-100 text-babyblue-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-bullseye"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-babyblue-900">Tujuan Pembelajaran</h3>
+                                <p class="text-xs text-slate-500">Target capaian kompetensi setelah mengikuti modul</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="flex items-start gap-4 p-4 rounded-2xl bg-babyblue-50/70 border border-babyblue-100">
+                                <span class="w-8 h-8 rounded-xl bg-babyblue-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">1</span>
+                                <p class="text-sm text-slate-700 font-medium pt-1">Memahami pengertian karier dan pentingnya perencanaan karier sejak dini.</p>
+                            </div>
+                            <div class="flex items-start gap-4 p-4 rounded-2xl bg-butter-50 border border-butter-200">
+                                <span class="w-8 h-8 rounded-xl bg-butter-400 text-babyblue-950 font-bold flex items-center justify-center shrink-0 text-sm">2</span>
+                                <p class="text-sm text-slate-700 font-medium pt-1">Mengenali minat, bakat, dan potensi diri secara objektif dan mendalam.</p>
+                            </div>
+                            <div class="flex items-start gap-4 p-4 rounded-2xl bg-babyblue-50/70 border border-babyblue-100">
+                                <span class="w-8 h-8 rounded-xl bg-babyblue-500 text-white font-bold flex items-center justify-center shrink-0 text-sm">3</span>
+                                <p class="text-sm text-slate-700 font-medium pt-1">Menganalisis hubungan antara potensi diri, minat, dan pilihan karier yang relevan.</p>
+                            </div>
+                            <div class="flex items-start gap-4 p-4 rounded-2xl bg-butter-50 border border-butter-200">
+                                <span class="w-8 h-8 rounded-xl bg-butter-400 text-babyblue-950 font-bold flex items-center justify-center shrink-0 text-sm">4</span>
+                                <p class="text-sm text-slate-700 font-medium pt-1">Menyusun langkah-langkah penyusunan perencanaan karier secara sistematis.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Petunjuk Belajar -->
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-butter-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="w-12 h-12 rounded-2xl bg-butter-100 text-butter-700 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-map-signs"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold text-babyblue-900">Petunjuk Belajar</h3>
+                                    <p class="text-xs text-slate-500">Gulir ke bawah atau gunakan tombol lompat bagian di atas</p>
+                                </div>
+                            </div>
+                            <ul class="space-y-4 text-sm text-slate-600">
+                                <li class="flex items-start gap-3">
+                                    <i class="fa-solid fa-circle-check text-babyblue-500 mt-1"></i>
+                                    <span><strong>Langkah 1 (Eksplorasi Materi):</strong> Pelajari E-Book, video pembelajaran, game interaktif, dan infografis langsung di bagian Materi Pembelajaran.</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <i class="fa-solid fa-circle-check text-butter-500 mt-1"></i>
+                                    <span><strong>Langkah 2 (Aktivitas TPACK):</strong> Kerjakan seluruh rangkaian aktivitas sesuai 4 tujuan pembelajaran (Diskusi, Refleksi Potensi, Refleksi Game, dan Project Peta Karier).</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <i class="fa-solid fa-circle-check text-babyblue-500 mt-1"></i>
+                                    <span><strong>Langkah 3 (Evaluasi Akhir):</strong> Selesaikan tes pilihan ganda di bagian Evaluasi untuk mengukur pemahamanmu.</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <i class="fa-solid fa-circle-check text-butter-500 mt-1"></i>
+                                    <span><strong>Langkah 4 (Sinkronisasi Nilai):</strong> Pastikan seluruh skor (Diskusi, Kuis/Refleksi, Project, Evaluasi) telah dikirim ke rekap Excel Guru BK.</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-babyblue-100">
+                            <button type="button" onclick="scrollToSection('section-materi', 'nav-btn-materi')" class="w-full bg-babyblue-600 hover:bg-babyblue-700 text-white font-semibold py-3.5 rounded-2xl transition flex items-center justify-center gap-2 shadow-md shadow-babyblue-200">
+                                <span>Mulai Eksplorasi Materi di Bawah</span>
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= BAGIAN 2: MATERI PEMBELAJARAN ================= -->
+            <section id="section-materi" class="space-y-6">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-babyblue-100 shadow-sm">
+                    <h2 class="text-2xl font-bold text-babyblue-900 mb-2">Sumber Belajar Multimedia</h2>
+                    <p class="text-slate-600 text-sm mb-8">Pelajari keempat media pembelajaran berikut sebelum mengerjakan aktivitas TPACK.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Card 1: E-Book -->
+                        <div class="rounded-2xl border border-babyblue-200 p-6 hover:border-babyblue-400 hover:shadow-lg transition bg-gradient-to-br from-white to-babyblue-50 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="px-3 py-1 bg-babyblue-100 text-babyblue-800 text-xs font-bold rounded-full">Bahan Bacaan Utama</span>
+                                    <div class="w-12 h-12 rounded-2xl bg-babyblue-500 text-white flex items-center justify-center text-xl shadow-md">
+                                        <i class="fa-solid fa-book-open"></i>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-bold text-babyblue-900 mb-2">E-Book Interaktif</h3>
+                                <p class="text-sm text-slate-600 mb-6">Modul digital komprehensif membahas konsep dasar karier, teori pemilihan karier, dan langkah strategis merancang masa depan.</p>
+                            </div>
+                            <button type="button" onclick="openMediaReader('E-Book Interaktif', 'Bahan Bacaan Utama', 'https://cindyzahwamachiato.github.io/E-Book-Interaktif-Career-Space/')" class="w-full py-3 px-4 bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                                <span>Baca E-Book Interaktif</span>
+                                <i class="fa-solid fa-book-reader"></i>
+                            </button>
+                        </div>
+
+                        <!-- Card 2: Materi Video -->
+                        <div class="rounded-2xl border border-butter-200 p-6 hover:border-butter-400 hover:shadow-lg transition bg-gradient-to-br from-white to-butter-50 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="px-3 py-1 bg-butter-100 text-butter-900 text-xs font-bold rounded-full">Audio Visual</span>
+                                    <div class="w-12 h-12 rounded-2xl bg-butter-400 text-babyblue-950 flex items-center justify-center text-xl shadow-md">
+                                        <i class="fa-brands fa-youtube"></i>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-bold text-babyblue-900 mb-2">Video Pembelajaran Karier</h3>
+                                <p class="text-sm text-slate-600 mb-4">Simak penjelasan visual mengenai cara mengenali potensi diri, minat, bakat, serta keterkaitannya dengan dunia kerja.</p>
+                                <!-- Embed Preview langsung di halaman -->
+                                <div class="rounded-xl overflow-hidden mb-4 aspect-video bg-slate-900 relative group border border-butter-200">
+                                    <iframe class="w-full h-full" width="560" height="315" src="https://www.youtube.com/embed/290QwZn3t1Q?si=O0QVJ6ut-Yw76e86" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openMediaReader('Video Pembelajaran Karier (Layar Besar)', 'Audio Visual', 'https://www.youtube.com/embed/290QwZn3t1Q?si=O0QVJ6ut-Yw76e86')" class="w-full py-3 px-4 bg-butter-400 hover:bg-butter-500 text-babyblue-950 text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
+                                <span>Perbesar Pemutar Video</span>
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
+                        </div>
+
+                        <!-- Card 3: Game Edukasi -->
+                        <div class="rounded-2xl border border-babyblue-200 p-6 hover:border-babyblue-400 hover:shadow-lg transition bg-gradient-to-br from-white to-babyblue-50 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="px-3 py-1 bg-butter-100 text-babyblue-900 text-xs font-bold rounded-full border border-butter-200">Gamifikasi & Simulasi</span>
+                                    <div class="w-12 h-12 rounded-2xl bg-babyblue-400 text-white flex items-center justify-center text-xl shadow-md">
+                                        <i class="fa-solid fa-gamepad"></i>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-bold text-babyblue-900 mb-2">Game Interaktif</h3>
+                                <p class="text-sm text-slate-600 mb-6">Uji kecocokan minat dan potensimu melalui simulasi permainan interaktif. Hasil permainan akan direfleksikan pada Aktivitas 3.</p>
+                            </div>
+                            <button type="button" onclick="openMediaReader('Game Interaktif', 'Gamifikasi & Simulasi', 'https://cindyzahwamachiato.github.io/Game-Interaktif-Career-Space/')" class="w-full py-3 px-4 bg-babyblue-400 hover:bg-babyblue-500 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                                <span>Mainkan Game Interaktif</span>
+                                <i class="fa-solid fa-gamepad"></i>
+                            </button>
+                        </div>
+
+                        <!-- Card 4: Infografis -->
+                        <div class="rounded-2xl border border-butter-200 p-6 hover:border-butter-400 hover:shadow-lg transition bg-gradient-to-br from-white to-butter-50 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="px-3 py-1 bg-babyblue-100 text-babyblue-800 text-xs font-bold rounded-full">Ringkasan Visual</span>
+                                    <div class="w-12 h-12 rounded-2xl bg-butter-300 text-babyblue-950 flex items-center justify-center text-xl shadow-md">
+                                        <i class="fa-solid fa-chart-pie"></i>
+                                    </div>
+                                </div>
+                                <h3 class="text-lg font-bold text-babyblue-900 mb-2">Infografis Interaktif</h3>
+                                <p class="text-sm text-slate-600 mb-6">Rangkuman visual langkah-langkah penyusunan perencanaan karier dan pemetaan potensi diri yang mudah dipahami.</p>
+                            </div>
+                            <button type="button" onclick="openMediaReader('Infografis Interaktif', 'Ringkasan Visual', 'https://cindyzahwamachiato.github.io/Infografis-Interaktif-Career-Space/')" class="w-full py-3 px-4 bg-butter-400 hover:bg-butter-500 text-babyblue-950 text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
+                                <span>Lihat Infografis Interaktif</span>
+                                <i class="fa-solid fa-image"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-babyblue-100 flex justify-end">
+                        <button type="button" onclick="scrollToSection('section-aktivitas', 'nav-btn-aktivitas')" class="bg-babyblue-600 hover:bg-babyblue-700 text-white font-semibold px-6 py-3 rounded-xl transition flex items-center gap-2 shadow-md shadow-babyblue-200">
+                            <span>Lanjut ke Aktivitas TPACK</span>
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= BAGIAN 3: AKTIVITAS (PEDAGOGI TPACK) ================= -->
+            <section id="section-aktivitas" class="space-y-8">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-babyblue-100 shadow-sm">
+                    <div class="mb-6">
+                        <span class="px-3 py-1 bg-butter-100 text-babyblue-900 text-xs font-bold rounded-full uppercase border border-butter-200">Kerangka Pedagogi TPACK</span>
+                        <h2 class="text-2xl font-bold text-babyblue-900 mt-2">Aktivitas Pembelajaran Terstruktur</h2>
+                        <p class="text-slate-600 text-sm">Selesaikan ke-4 aktivitas sesuai tujuan pembelajaran untuk memperoleh skor Diskusi, Kuis/Refleksi, dan Project.</p>
+                    </div>
+
+                    <div class="space-y-8">
+                        <!-- AKTIVITAS 1: Tujuan 1 -> Pedagogi Diskusi dan Tanya Jawab (Menghasilkan SKOR DISKUSI) -->
+                        <div class="rounded-2xl border border-babyblue-200 bg-babyblue-50/50 p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <span class="text-xs font-bold text-babyblue-700 uppercase tracking-wider">Tujuan Pembelajaran 1 • Pedagogi: Diskusi & Tanya Jawab</span>
+                                    <h3 class="text-lg font-bold text-babyblue-900">Forum Diskusi: Mengapa Perencanaan Karier Itu Penting?</h3>
+                                </div>
+                                <span class="px-3 py-1 bg-babyblue-500 text-white text-xs font-bold rounded-xl">Output: Skor Diskusi</span>
+                            </div>
+                            <p class="text-sm text-slate-700 mb-4 bg-white p-4 rounded-xl border border-babyblue-100">
+                                <strong>Pertanyaan Pemantik:</strong> Setelah membaca E-Book dan menyimak video, jelaskan dengan bahasamu sendiri apa perbedaan antara <em>pekerjaan (job)</em> dan <em>karier (career)</em>, serta mengapa siswa sekolah menengah wajib merencanakan karier sejak dini?
+                            </p>
+                            
+                            <!-- Area Input Diskusi -->
+                            <div class="space-y-3">
+                                <textarea id="input-diskusi" rows="3" placeholder="Tuliskan argumen dan tanggapan diskusimu secara mendalam di sini (minimal 50 karakter untuk nilai optimal)..." class="w-full p-4 rounded-xl border border-babyblue-200 text-sm focus:ring-2 focus:ring-babyblue-400 focus:outline-none bg-white"></textarea>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs text-slate-500" id="diskusi-char-count">0 karakter</span>
+                                    <button onclick="submitDiskusi()" class="bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                                        <i class="fa-solid fa-paper-plane"></i> Kirim Pendapat Diskusi
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Feed Diskusi Simulasi Kelas -->
+                            <div id="forum-feed" class="mt-6 space-y-3 border-t border-babyblue-100 pt-4">
+                                <p class="text-xs font-bold text-babyblue-800 uppercase">Tanggapan Rekan Kelas:</p>
+                                <div class="bg-white p-3.5 rounded-xl border border-babyblue-100 text-sm">
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1">
+                                        <span class="font-bold text-babyblue-900">Aulia Putri (XI IPA 1)</span>
+                                        <span>Baru saja</span>
+                                    </div>
+                                    <p class="text-slate-600">Menurut saya pekerjaan hanya aktivitas mencari penghasilan jangka pendek, sedangkan karier adalah perjalanan jangka panjang yang terus berkembang sesuai potensi kita.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AKTIVITAS 2: Tujuan 2 -> Pedagogi Refleksi dan Eksplorasi Potensi -->
+                        <div class="rounded-2xl border border-butter-200 bg-butter-50/70 p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <span class="text-xs font-bold text-butter-800 uppercase tracking-wider">Tujuan Pembelajaran 2 • Pedagogi: Refleksi & Eksplorasi Potensi</span>
+                                    <h3 class="text-lg font-bold text-babyblue-900">Pemetaan Minat, Bakat, dan Potensi Diri (RIASEC Sederhana)</h3>
+                                </div>
+                                <span class="px-3 py-1 bg-butter-400 text-babyblue-950 text-xs font-bold rounded-xl">Bagian 1 dari Skor Refleksi & Kuis</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-800 mb-1">1. Bidang Minat Utama</label>
+                                    <select id="ref-minat" class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg bg-babyblue-50/40">
+                                        <option value="">-- Pilih Minat Dominan --</option>
+                                        <option value="Realistic">Praktis / Teknik / Alam (Realistic)</option>
+                                        <option value="Investigative">Sains / Riset / Analisis (Investigative)</option>
+                                        <option value="Artistic">Seni / Desain / Kreatif (Artistic)</option>
+                                        <option value="Social">Sosial / Mengajar / Membantu (Social)</option>
+                                        <option value="Enterprising">Bisnis / Kepemimpinan (Enterprising)</option>
+                                        <option value="Conventional">Administrasi / Data / Teratur (Conventional)</option>
+                                    </select>
+                                </div>
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-800 mb-1">2. Bakat / Keahlian Menonjol</label>
+                                    <input type="text" id="ref-bakat" placeholder="Misal: Public speaking, coding, menggambar..." class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg bg-babyblue-50/40">
+                                </div>
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-800 mb-1">3. Nilai Kerja (Work Value)</label>
+                                    <input type="text" id="ref-nilai" placeholder="Misal: Kreativitas, stabilitas, menolong..." class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg bg-babyblue-50/40">
+                                </div>
+                            </div>
+                            <button onclick="saveRefleksiPotensi()" class="bg-butter-400 hover:bg-butter-500 text-babyblue-950 text-sm font-bold px-5 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-check-double mr-1.5"></i> Simpan Eksplorasi Potensi
+                            </button>
+                        </div>
+
+                        <!-- AKTIVITAS 3: Tujuan 3 -> Pedagogi Latihan Individual Berbasis Game Interaktif & Refleksi Hasil -->
+                        <div class="rounded-2xl border border-babyblue-200 bg-babyblue-50/50 p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <span class="text-xs font-bold text-babyblue-700 uppercase tracking-wider">Tujuan Pembelajaran 3 • Pedagogi: Game Interaktif & Refleksi Hasil</span>
+                                    <h3 class="text-lg font-bold text-babyblue-900">Refleksi Permainan & Analisis Kecocokan Karier</h3>
+                                </div>
+                                <span class="px-3 py-1 bg-babyblue-400 text-white text-xs font-bold rounded-xl">Output: Skor Refleksi & Game</span>
+                            </div>
+                            <p class="text-sm text-slate-700 mb-4">
+                                Pastikan kamu sudah memainkan <strong>Game Interaktif</strong> (<button type="button" onclick="openMediaReader('Game Interaktif', 'Gamifikasi & Simulasi', 'https://cindyzahwamachiato.github.io/Game-Interaktif-Career-Space/')" class="text-babyblue-600 underline font-semibold">Buka game di sini</button>). Tuliskan hasil permainanmu dan bagaimana hubungan antara potensi dirimu dengan rekomendasi karier di game tersebut!
+                            </p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                <div class="bg-white p-4 rounded-xl border border-babyblue-100">
+                                    <label class="block text-xs font-bold text-babyblue-900 mb-1">Skor / Level yang Dicapai di Game</label>
+                                    <input type="number" id="game-score-input" min="0" max="100" placeholder="Contoh: 85" class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg">
+                                </div>
+                                <div class="md:col-span-2 bg-white p-4 rounded-xl border border-babyblue-100">
+                                    <label class="block text-xs font-bold text-babyblue-900 mb-1">Refleksi Hubungan Potensi, Minat, dan Pilihan Karier</label>
+                                    <textarea id="game-refleksi-text" rows="2" placeholder="Jelaskan kecocokan hasil game dengan minat & bakatmu..." class="w-full p-2 text-sm border border-babyblue-200 rounded-lg"></textarea>
+                                </div>
+                            </div>
+                            <button onclick="submitGameRefleksi()" class="bg-babyblue-500 hover:bg-babyblue-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-trophy mr-1.5"></i> Hitung & Simpan Skor Refleksi Game
+                            </button>
+                        </div>
+
+                        <!-- AKTIVITAS 4: Tujuan 4 -> Pedagogi Latihan Menyusun Perencanaan Karier (Menghasilkan SKOR PROJECT) -->
+                        <div class="rounded-2xl border border-butter-200 bg-butter-50/70 p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <span class="text-xs font-bold text-butter-800 uppercase tracking-wider">Tujuan Pembelajaran 4 • Pedagogi: Project-Based Career Planning</span>
+                                    <h3 class="text-lg font-bold text-babyblue-900">Project: Lembar Kerja Peta Perencanaan Karier (Career Action Plan)</h3>
+                                </div>
+                                <span class="px-3 py-1 bg-babyblue-700 text-butter-100 text-xs font-bold rounded-xl">Output: Skor Project</span>
+                            </div>
+                            <p class="text-sm text-slate-700 mb-4">Susunlah langkah konkret perencanaan kariermu berdasarkan infografis dan materi yang telah dipelajari:</p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-900 mb-1">1. Target Karier / Profesi Impian</label>
+                                    <input type="text" id="proj-profesi" placeholder="Contoh: Data Analyst / Dokter / Wirausaha Kuliner" class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg">
+                                </div>
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-900 mb-1">2. Jalur Pendidikan Lanjutan (Kuliah / Kursus / Kerja)</label>
+                                    <input type="text" id="proj-pendidikan" placeholder="Contoh: S1 Teknik Informatika / Sertifikasi Digital Marketing" class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg">
+                                </div>
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-900 mb-1">3. Kompetensi & Skill yang Harus Dikuasai</label>
+                                    <input type="text" id="proj-skill" placeholder="Contoh: Bahasa Inggris, Python, Komunikasi Publik" class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg">
+                                </div>
+                                <div class="bg-white p-4 rounded-xl border border-butter-200">
+                                    <label class="block text-xs font-bold text-babyblue-900 mb-1">4. Action Plan Jangka Pendek (6 Bulan ke Depan)</label>
+                                    <input type="text" id="proj-action" placeholder="Contoh: Mengikuti ekstrakurikuler KIR & lomba karya ilmiah" class="w-full p-2.5 text-sm border border-babyblue-200 rounded-lg">
+                                </div>
+                            </div>
+                            <button onclick="submitProjectKarier()" class="bg-babyblue-700 hover:bg-babyblue-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-folder-plus mr-1.5"></i> Simpan Project Perencanaan Karier
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-babyblue-100 flex justify-end">
+                        <button type="button" onclick="scrollToSection('section-evaluasi', 'nav-btn-evaluasi')" class="bg-babyblue-600 hover:bg-babyblue-700 text-white font-semibold px-6 py-3 rounded-xl transition flex items-center gap-2 shadow-md shadow-babyblue-200">
+                            <span>Lanjut ke Evaluasi Pilihan Ganda</span>
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= BAGIAN 4: EVALUASI & SINKRONISASI ================= -->
+            <section id="section-evaluasi" class="space-y-8">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-babyblue-100 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-babyblue-100 pb-6 mb-6">
+                        <div>
+                            <span class="px-3 py-1 bg-butter-100 text-babyblue-900 text-xs font-bold rounded-full uppercase border border-butter-200">Evaluasi Sumatif</span>
+                            <h2 class="text-2xl font-bold text-babyblue-900 mt-2">Tes Pilihan Ganda: Perencanaan Karier & Potensi Diri</h2>
+                            <p class="text-slate-600 text-sm">Jawablah 10 soal pilihan ganda berikut dengan cermat. Setelah selesai, klik kirim untuk merekap seluruh nilai ke Google Sheets Guru.</p>
+                        </div>
+                        <div class="bg-butter-50 px-5 py-3 rounded-2xl border border-butter-300 text-center">
+                            <span class="text-xs text-butter-800 font-semibold block">Nilai Evaluasi</span>
+                            <span id="eval-score-display" class="text-2xl font-extrabold text-babyblue-700">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Container Soal Pilihan Ganda -->
+                    <form id="quiz-form" onsubmit="submitEvaluasi(event)" class="space-y-6">
+                        <div id="questions-container" class="space-y-6">
+                            <!-- Soal akan di-render lewat JavaScript -->
+                        </div>
+
+                        <div class="pt-6 border-t border-babyblue-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <p class="text-xs text-slate-500">
+                                <i class="fa-solid fa-circle-info text-babyblue-500 mr-1"></i>
+                                Mengklik tombol di samping akan menghitung skor evaluasi sekaligus mengirim <strong>Skor Diskusi, Kuis/Refleksi, Project, dan Evaluasi</strong> ke database Guru.
+                            </p>
+                            <button type="submit" id="btn-submit-all" class="w-full sm:w-auto bg-gradient-to-r from-babyblue-500 to-butter-400 hover:from-babyblue-600 hover:to-butter-500 text-babyblue-950 font-bold px-8 py-4 rounded-2xl shadow-lg shadow-babyblue-200 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Selesaikan Evaluasi & Kirim ke Excel Guru</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ================= PORTAL GURU BK ================= -->
+    <div id="teacher-view" class="hidden flex-col min-h-screen bg-babyblue-50/50">
+        <header class="bg-babyblue-900 text-white sticky top-0 z-30 shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-butter-400 text-babyblue-950 rounded-xl flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg block leading-none">Dashboard Guru BK</span>
+                        <span class="text-xs text-butter-200">Monitoring Skor & Integrasi Google Sheets</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="openScriptModal()" class="bg-babyblue-800 hover:bg-babyblue-700 text-butter-200 border border-babyblue-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-code"></i> Kode Apps Script
+                    </button>
+                    <button onclick="logout()" class="bg-butter-400 hover:bg-butter-500 text-babyblue-950 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <!-- Pengaturan Koneksi Google Apps Script -->
+            <div class="bg-white rounded-3xl p-6 border border-babyblue-100 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-babyblue-900 flex items-center gap-2">
+                            <i class="fa-solid fa-link text-butter-500"></i>
+                            Konfigurasi Google Apps Script Web App URL
+                        </h2>
+                        <p class="text-xs text-slate-500">Hubungkan LMS ini dengan spreadsheet Google Anda agar data nilai siswa otomatis masuk ke Excel/Sheets.</p>
+                    </div>
+                    <button onclick="openScriptModal()" class="text-xs font-semibold text-babyblue-600 hover:underline flex items-center gap-1">
+                        <i class="fa-regular fa-circle-question"></i> Cara mendapatkan URL Google Script?
+                    </button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="url" id="teacher-script-url" placeholder="https://script.google.com/macros/s/AKfycbx.../exec" class="flex-grow px-4 py-3 bg-babyblue-50/50 border border-babyblue-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-butter-400">
+                    <button onclick="saveScriptUrl()" class="bg-babyblue-600 hover:bg-babyblue-700 text-white font-semibold px-6 py-3 rounded-xl text-sm transition shrink-0">
+                        Simpan URL Koneksi
+                    </button>
+                    <button onclick="fetchFromGoogleSheets()" class="bg-butter-400 hover:bg-butter-500 text-babyblue-950 font-bold px-6 py-3 rounded-xl text-sm transition shrink-0 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-rotate"></i> Tarik Data Sheets
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabel Rekap Nilai Siswa -->
+            <div class="bg-white rounded-3xl p-6 border border-babyblue-100 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-babyblue-900">Rekapitulasi Nilai Perencanaan Karier Siswa</h3>
+                        <p class="text-xs text-slate-500">Mencakup Skor Diskusi, Skor Refleksi/Kuis Game, Skor Project, dan Skor Evaluasi Akhir.</p>
+                    </div>
+                    <button onclick="exportTableToCSV()" class="bg-babyblue-700 hover:bg-babyblue-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv text-butter-300"></i> Unduh CSV / Excel Lokal
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-babyblue-100">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-butter-100/80 text-babyblue-900 text-xs uppercase tracking-wider border-b border-babyblue-100">
+                                <th class="py-3.5 px-4 font-bold">Waktu</th>
+                                <th class="py-3.5 px-4 font-bold">Nama Siswa</th>
+                                <th class="py-3.5 px-4 font-bold">Kelas</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Skor Diskusi</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Skor Kuis/Game</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Skor Project</th>
+                                <th class="py-3.5 px-4 font-bold text-center">Skor Evaluasi</th>
+                                <th class="py-3.5 px-4 font-bold text-center bg-babyblue-100 text-babyblue-900">Rata-Rata</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-scores-tbody" class="divide-y divide-babyblue-100 text-sm">
+                            <!-- Data baris diisi JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA SOAL EVALUASI PILIHAN GANDA (10 SOAL)
+        // ==========================================
+        const soalEvaluasi = [
+            {
+                q: "1. Perbedaan mendasar antara 'pekerjaan' (job) dan 'karier' (career) adalah...",
+                options: [
+                    "Pekerjaan membutuhkan ijazah sarjana, sedangkan karier tidak",
+                    "Pekerjaan bersifat jangka pendek untuk memperoleh penghasilan, sedangkan karier adalah perjalanan pengembangan diri jangka panjang sepanjang hayat",
+                    "Karier hanya dimiliki oleh pegawai kantoran, sedangkan pekerjaan untuk wirausaha",
+                    "Tidak ada perbedaan antara pekerjaan dan karier"
+                ],
+                answer: 1
+            },
+            {
+                q: "2. Mengapa perencanaan karier penting dilakukan sejak masa sekolah menengah?",
+                options: [
+                    "Agar siswa bisa langsung berhenti sekolah dan bekerja",
+                    "Untuk memaksakan pilihan orang tua kepada anak",
+                    "Membantu siswa mengenali potensi diri sehingga keputusan studi lanjut atau kerja lebih terarah dan minim risiko salah jurusan",
+                    "Supaya siswa mendapatkan gaji yang tinggi saat masih sekolah"
+                ],
+                answer: 2
+            },
+            {
+                q: "3. Kemampuan bawaan atau potensi alami seseorang yang memudahkan dirinya mempelajari suatu keterampilan tertentu secara lebih cepat disebut...",
+                options: [
+                    "Minat (Interest)",
+                    "Bakat (Aptitude)",
+                    "Hobi",
+                    "Gaya Hidup"
+                ],
+                answer: 1
+            },
+            {
+                q: "4. Kecenderungan hati yang tinggi, rasa suka, atau ketertarikan seseorang terhadap suatu bidang aktivitas tertentu tanpa ada paksaan disebut...",
+                options: [
+                    "Minat",
+                    "Bakat",
+                    "Intelegensi",
+                    "Kewajiban"
+                ],
+                answer: 0
+            },
+            {
+                q: "5. Menurut teori kepribadian karier Holland (RIASEC), siswa yang senang bekerja dengan alat, mesin, tanaman, atau aktivitas fisik di luar ruangan termasuk tipe...",
+                options: [
+                    "Artistic (Artistik)",
+                    "Social (Sosial)",
+                    "Realistic (Realistik)",
+                    "Conventional (Konvensional)"
+                ],
+                answer: 2
+            },
+            {
+                q: "6. Apa yang terjadi jika seseorang memilih karier hanya berdasarkan ikut-ikutan teman tanpa mempertimbangkan potensi dan minat dirinya?",
+                options: [
+                    "Akan selalu sukses karena dikerjakan bersama teman",
+                    "Rentan mengalami demotivasi, stres kerja/kuliah, dan kinerja yang kurang optimal",
+                    "Otomatis menguasai keterampilan baru dengan cepat",
+                    "Mendapatkan promosi jabatan lebih cepat"
+                ],
+                answer: 1
+            },
+            {
+                q: "7. Langkah PERTAMA dan paling fundamental dalam menyusun perencanaan karier yang sistematis adalah...",
+                options: [
+                    "Melamar pekerjaan ke sebanyak mungkin perusahaan",
+                    "Mengenali dan mengevaluasi diri sendiri (minat, bakat, nilai, dan kekuatan/kelemahan)",
+                    "Memilih jurusan kuliah yang paling mahal biayanya",
+                    "Menunggu peluang datang dengan sendirinya"
+                ],
+                answer: 1
+            },
+            {
+                q: "8. Seorang siswa memiliki bakat di bidang analisis logika dan minat tinggi pada pemecahan masalah teknologi informasi. Pilihan karier yang paling selaras dengan potensi tersebut adalah...",
+                options: [
+                    "Software Engineer atau Data Analyst",
+                    "Desainer Interior",
+                    "Pemandu Wisata",
+                    "Atlet Renang"
+                ],
+                answer: 0
+            },
+            {
+                q: "9. Dalam penyusunan rencana aksi karier (Career Action Plan), menetapkan target yang Spesifik, Terukur, Dapat Dicapai, Relevan, dan Berbatas Waktu dikenal dengan prinsip...",
+                options: [
+                    "SWOT",
+                    "SMART",
+                    "RIASEC",
+                    "TPACK"
+                ],
+                answer: 1
+            },
+            {
+                q: "10. Sikap terbaik ketika menghadapi hambatan dalam mencapai rencana karier utama adalah...",
+                options: [
+                    "Menyerah dan menyalahkan keadaan",
+                    "Evaluasi diri, mengembangkan keterampilan tambahan, dan menyiapkan rencana cadangan (Plan B) yang tetap sesuai potensi diri",
+                    "Berhenti belajar dan menunggu keberuntungan",
+                    "Mengganti cita-cita setiap hari"
+                ],
+                answer: 1
+            }
+        ];
+
+        // ==========================================
+        // STATE MANAGEMENT APLIKASI
+        // ==========================================
+        let currentUser = null;
+        let studentScores = {
+            diskusi: 0,
+            potensiDone: false,
+            kuis: 0,
+            project: 0,
+            evaluasi: 0
+        };
+
+        // URL Google Apps Script (bisa diisi guru di dashboard, tersimpan sementara di memori)
+        let googleScriptUrl = "";
+
+        // Daftar siswa terdaftar beserta password masing-masing (hanya akun terdaftar yang bisa login)
+        const allowedStudents = [
+            { nama: "Budi Santoso", kelas: "XI IPA 2", password: "budi123" },
+            { nama: "Siti Aminah", kelas: "XI IPA 2", password: "siti123" },
+            { nama: "Rizky Pratama", kelas: "XII TKJ 1", password: "rizky123" },
+            { nama: "Nadia Kusuma", kelas: "XI IPS 1", password: "nadia123" }
+        ];
+
+        // Data Rekap Simulasi Awal + Data Siswa yang Masuk
+        let allStudentRecords = [
+            {
+                waktu: "2026-12-04 08:30",
+                nama: "Aulia Putri Maharani",
+                kelas: "XI IPA 1",
+                skorDiskusi: 90,
+                skorKuis: 88,
+                skorProject: 92,
+                skorEvaluasi: 90
+            },
+            {
+                waktu: "2026-12-04 09:15",
+                nama: "Dimas Pratama",
+                kelas: "XI IPS 2",
+                skorDiskusi: 85,
+                skorKuis: 80,
+                skorProject: 85,
+                skorEvaluasi: 80
+            }
+        ];
+
+        // ==========================================
+        // FUNGSI NOTIFIKASI TOAST (PENGGANTI ALERT)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-babyblue-600 text-white border-babyblue-700',
+                error: 'bg-butter-500 text-babyblue-950 border-butter-600',
+                info: 'bg-babyblue-700 text-white border-babyblue-800',
+                warning: 'bg-butter-400 text-babyblue-950 border-butter-500'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info',
+                warning: 'fa-triangle-exclamation'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border text-sm font-semibold transform transition-all duration-300 translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-lg"></i>
+                <span class="flex-grow">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // LOGIKA LOGIN & NAVIGASI PERAN
+        // ==========================================
+        function switchLoginRole(role) {
+            const btnSiswa = document.getElementById('btn-role-siswa');
+            const btnGuru = document.getElementById('btn-role-guru');
+            const formSiswa = document.getElementById('form-login-siswa');
+            const formGuru = document.getElementById('form-login-guru');
+
+            if (role === 'siswa') {
+                btnSiswa.className = "py-2.5 text-sm font-semibold rounded-lg transition bg-white text-babyblue-700 shadow-sm";
+                btnGuru.className = "py-2.5 text-sm font-semibold rounded-lg transition text-babyblue-800 hover:text-babyblue-950";
+                formSiswa.classList.remove('hidden');
+                formGuru.classList.add('hidden');
+            } else {
+                btnGuru.className = "py-2.5 text-sm font-semibold rounded-lg transition bg-white text-babyblue-700 shadow-sm";
+                btnSiswa.className = "py-2.5 text-sm font-semibold rounded-lg transition text-babyblue-800 hover:text-babyblue-950";
+                formGuru.classList.remove('hidden');
+                formSiswa.classList.add('hidden');
+            }
+        }
+
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const nama = document.getElementById('siswa-nama').value.trim();
+            const kelas = document.getElementById('siswa-kelas').value.trim();
+            const password = document.getElementById('siswa-password').value;
+
+            if (!nama || !kelas || !password) return;
+
+            // Verifikasi nama, kelas, dan password siswa yang diizinkan
+            const matchedStudent = allowedStudents.find(
+                (s) =>
+                    s.nama.toLowerCase() === nama.toLowerCase() &&
+                    s.kelas.toLowerCase() === kelas.toLowerCase() &&
+                    s.password === password
+            );
+
+            if (!matchedStudent) {
+                showToast('Akses ditolak! Nama, kelas, atau password siswa tidak terdaftar.', 'error');
+                return;
+            }
+
+            currentUser = { role: 'siswa', nama: matchedStudent.nama, kelas: matchedStudent.kelas };
+            document.getElementById('nav-student-name').textContent = currentUser.nama;
+            document.getElementById('nav-student-class').textContent = currentUser.kelas;
+            document.getElementById('greeting-student-name').textContent = currentUser.nama;
+
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('student-view').classList.remove('hidden');
+            document.getElementById('student-view').classList.add('flex');
+
+            document.getElementById('siswa-password').value = '';
+            updateScoreBadges();
+            renderEvaluasiQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Selamat datang, ${currentUser.nama}! Selamat belajar.`, 'success');
+        }
+
+        function handleTeacherLogin(e) {
+            e.preventDefault();
+            const nama = document.getElementById('guru-nama').value.trim();
+            const pin = document.getElementById('guru-pin').value.trim();
+
+            if (pin !== 'guru123') {
+                showToast('Kode akses guru salah! Gunakan: guru123', 'error');
+                return;
+            }
+
+            currentUser = { role: 'guru', nama };
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('teacher-view').classList.remove('hidden');
+            document.getElementById('teacher-view').classList.add('flex');
+
+            if (googleScriptUrl) {
+                document.getElementById('teacher-script-url').value = googleScriptUrl;
+            }
+            renderTeacherTable();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Login berhasil sebagai ${nama}`, 'success');
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('student-view').classList.add('hidden');
+            document.getElementById('student-view').classList.remove('flex');
+            document.getElementById('teacher-view').classList.add('hidden');
+            document.getElementById('teacher-view').classList.remove('flex');
+            document.getElementById('login-view').classList.remove('hidden');
+            showToast('Anda telah keluar dari sistem.', 'info');
+        }
+
+        // ==========================================
+        // NAVIGASI LOMPAT BAGIAN DI SATU HALAMAN (SMOOTH SCROLL)
+        // ==========================================
+        function scrollToSection(sectionId, activeBtnId) {
+            document.querySelectorAll('.section-nav-btn').forEach(btn => {
+                btn.className = "section-nav-btn bg-white text-babyblue-800 hover:bg-babyblue-50 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 border border-babyblue-200";
+            });
+            const activeBtn = document.getElementById(activeBtnId);
+            if (activeBtn) {
+                activeBtn.className = "section-nav-btn tab-active px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2";
+            }
+            const target = document.getElementById(sectionId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // ==========================================
+        // PEMBACA MEDIA INTERAKTIF DI DALAM HALAMAN
+        // ==========================================
+        function openMediaReader(title, badge, url) {
+            document.getElementById('media-reader-title').textContent = title;
+            document.getElementById('media-reader-badge').textContent = badge;
+            document.getElementById('media-reader-iframe').src = url;
+            const modal = document.getElementById('media-reader-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMediaReader() {
+            const modal = document.getElementById('media-reader-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('media-reader-iframe').src = '';
+        }
+
+        function updateScoreBadges() {
+            document.getElementById('badge-skor-diskusi').textContent = studentScores.diskusi;
+            document.getElementById('badge-skor-kuis').textContent = studentScores.kuis;
+            document.getElementById('badge-skor-project').textContent = studentScores.project;
+            document.getElementById('badge-skor-evaluasi').textContent = studentScores.evaluasi;
+        }
+
+        // ==========================================
+        // AKTIVITAS TPACK (DISKUSI, REFLEKSI, PROJECT)
+        // ==========================================
+        document.getElementById('input-diskusi')?.addEventListener('input', function() {
+            document.getElementById('diskusi-char-count').textContent = `${this.value.length} karakter`;
+        });
+
+        function submitDiskusi() {
+            const text = document.getElementById('input-diskusi').value.trim();
+            if (text.length < 15) {
+                showToast('Tuliskan pendapat diskusimu minimal 15 karakter.', 'warning');
+                return;
+            }
+
+            // Penilaian rubrik otomatis berdasarkan kedalaman & panjang argumen
+            let skor = 75;
+            if (text.length >= 40) skor = 85;
+            if (text.length >= 80) skor = 95;
+            if (text.toLowerCase().includes('karier') && text.toLowerCase().includes('potensi')) skor = Math.min(100, skor + 5);
+
+            studentScores.diskusi = skor;
+            updateScoreBadges();
+
+            // Tambahkan ke feed diskusi
+            const feed = document.getElementById('forum-feed');
+            const item = document.createElement('div');
+            item.className = "bg-butter-100/80 p-3.5 rounded-xl border border-butter-300 text-sm";
+            item.innerHTML = `
+                <div class="flex justify-between text-xs text-babyblue-800 mb-1">
+                    <span class="font-bold">${currentUser.nama} (${currentUser.kelas})</span>
+                    <span class="font-bold text-butter-800">Skor: ${skor}/100</span>
+                </div>
+                <p class="text-slate-700">${text}</p>
+            `;
+            feed.appendChild(item);
+            document.getElementById('input-diskusi').value = '';
+            showToast(`Pendapat diskusi terkirim! Skor Diskusi kamu: ${skor}`, 'success');
+        }
+
+        function saveRefleksiPotensi() {
+            const minat = document.getElementById('ref-minat').value;
+            const bakat = document.getElementById('ref-bakat').value.trim();
+            const nilai = document.getElementById('ref-nilai').value.trim();
+
+            if (!minat || !bakat || !nilai) {
+                showToast('Lengkapi pilihan minat, bakat, dan nilai kerja terlebih dahulu.', 'warning');
+                return;
+            }
+
+            studentScores.potensiDone = true;
+            studentScores.kuis = Math.max(studentScores.kuis, 50); // 50 poin awal dari refleksi potensi
+            updateScoreBadges();
+            showToast('Eksplorasi potensi diri berhasil disimpan! Lanjutkan ke Aktivitas 3.', 'success');
+        }
+
+        function submitGameRefleksi() {
+            const gameScore = parseInt(document.getElementById('game-score-input').value);
+            const refleksi = document.getElementById('game-refleksi-text').value.trim();
+
+            if (isNaN(gameScore) || gameScore < 0 || gameScore > 100) {
+                showToast('Masukkan skor hasil game antara 0 - 100.', 'warning');
+                return;
+            }
+            if (refleksi.length < 15) {
+                showToast('Tuliskan refleksi hasil permainan minimal 15 karakter.', 'warning');
+                return;
+            }
+
+            // Gabungan skor refleksi potensi + skor game & analisis
+            const bonusPotensi = studentScores.potensiDone ? 20 : 0;
+            const totalKuisRefleksi = Math.min(100, Math.round((gameScore * 0.6) + (refleksi.length >= 40 ? 25 : 15) + bonusPotensi));
+
+            studentScores.kuis = totalKuisRefleksi;
+            updateScoreBadges();
+            showToast(`Skor Refleksi & Game tersimpan: ${totalKuisRefleksi}/100`, 'success');
+        }
+
+        function submitProjectKarier() {
+            const profesi = document.getElementById('proj-profesi').value.trim();
+            const pendidikan = document.getElementById('proj-pendidikan').value.trim();
+            const skill = document.getElementById('proj-skill').value.trim();
+            const action = document.getElementById('proj-action').value.trim();
+
+            if (!profesi || !pendidikan || !skill || !action) {
+                showToast('Harap lengkapi keempat komponen Project Peta Perencanaan Karier.', 'warning');
+                return;
+            }
+
+            let skorProject = 85;
+            if (profesi.length > 5 && pendidikan.length > 8 && skill.length > 8 && action.length > 10) {
+                skorProject = 95;
+            }
+
+            studentScores.project = skorProject;
+            updateScoreBadges();
+            showToast(`Project Perencanaan Karier tersimpan! Skor Project: ${skorProject}/100`, 'success');
+        }
+
+        // ==========================================
+        // EVALUASI PILIHAN GANDA & KIRIM KE SHEETS
+        // ==========================================
+        function renderEvaluasiQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = soalEvaluasi.map((item, idx) => `
+                <div class="p-5 rounded-2xl bg-babyblue-50/50 border border-babyblue-100">
+                    <p class="font-semibold text-babyblue-900 text-sm sm:text-base mb-3">${item.q}</p>
+                    <div class="space-y-2">
+                        ${item.options.map((opt, optIdx) => `
+                            <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-butter-200 hover:border-babyblue-400 cursor-pointer transition text-sm">
+                                <input type="radio" name="soal_${idx}" value="${optIdx}" required class="mt-1 accent-babyblue-500">
+                                <span class="text-slate-700">${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function submitEvaluasi(e) {
+            e.preventDefault();
+            let benar = 0;
+            soalEvaluasi.forEach((item, idx) => {
+                const selected = document.querySelector(`input[name="soal_${idx}"]:checked`);
+                if (selected && parseInt(selected.value) === item.answer) {
+                    benar++;
+                }
+            });
+
+            const skorEval = Math.round((benar / soalEvaluasi.length) * 100);
+            studentScores.evaluasi = skorEval;
+            document.getElementById('eval-score-display').textContent = skorEval;
+            updateScoreBadges();
+
+            const payload = {
+                waktu: new Date().toLocaleString('id-ID'),
+                nama: currentUser.nama,
+                kelas: currentUser.kelas,
+                skorDiskusi: studentScores.diskusi,
+                skorKuis: studentScores.kuis,
+                skorProject: studentScores.project,
+                skorEvaluasi: studentScores.evaluasi
+            };
+
+            // Simpan ke state lokal dashboard guru
+            const existingIdx = allStudentRecords.findIndex(r => r.nama.toLowerCase() === payload.nama.toLowerCase());
+            if (existingIdx > -1) {
+                allStudentRecords[existingIdx] = payload;
+            } else {
+                allStudentRecords.unshift(payload);
+            }
+
+            // Kirim ke Google Apps Script jika URL telah dikonfigurasi
+            const btn = document.getElementById('btn-submit-all');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim Data Nilai...`;
+
+            if (googleScriptUrl) {
+                try {
+                    await fetch(googleScriptUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    showToast(`Evaluasi Selesai (Nilai: ${skorEval})! Seluruh nilai berhasil dikirim ke Google Sheets Guru.`, 'success');
+                } catch (err) {
+                    showToast(`Nilai Evaluasi: ${skorEval}. Tersimpan lokal, namun gagal terhubung ke URL Google Script.`, 'warning');
+                }
+            } else {
+                showToast(`Evaluasi Selesai! Nilai Evaluasi: ${skorEval}/100. Seluruh skor tercatat di Dashboard Guru.`, 'success');
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-check"></i> Nilai Terkirim (Evaluasi: ${skorEval})`;
+        }
+
+        // ==========================================
+        // FUNGSI DASHBOARD GURU & APPS SCRIPT
+        // ==========================================
+        function openScriptModal() {
+            const modal = document.getElementById('script-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScriptModal() {
+            const modal = document.getElementById('script-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyAppsScript() {
+            const codeText = document.getElementById('apps-script-code').innerText;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = codeText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+            showToast('Kode Google Apps Script berhasil disalin!', 'success');
+        }
+
+        function saveScriptUrl() {
+            const url = document.getElementById('teacher-script-url').value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('Masukkan URL Web App Google Apps Script yang valid!', 'error');
+                return;
+            }
+            googleScriptUrl = url;
+            showToast('URL Google Apps Script berhasil disimpan & aktif!', 'success');
+        }
+
+        async function fetchFromGoogleSheets() {
+            const url = document.getElementById('teacher-script-url').value.trim() || googleScriptUrl;
+            if (!url) {
+                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'warning');
+                return;
+            }
+            try {
+                showToast('Menarik data terbaru dari Google Sheets...', 'info');
+                const res = await fetch(url);
+                const rows = await res.json();
+                if (Array.isArray(rows) && rows.length > 1) {
+                    // Lewati baris header (index 0)
+                    allStudentRecords = rows.slice(1).map(r => ({
+                        waktu: new Date(r[0]).toLocaleString('id-ID'),
+                        nama: r[1],
+                        kelas: r[2],
+                        skorDiskusi: Number(r[3]) || 0,
+                        skorKuis: Number(r[4]) || 0,
+                        skorProject: Number(r[5]) || 0,
+                        skorEvaluasi: Number(r[6]) || 0
+                    }));
+                    renderTeacherTable();
+                    showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+                } else {
+                    showToast('Spreadsheet masih kosong atau belum ada data baru.', 'info');
+                }
+            } catch (err) {
+                showToast('Gagal mengambil data dari Google Sheets. Pastikan akses Web App diset ke "Anyone".', 'error');
+            }
+        }
+
+        function renderTeacherTable() {
+            const tbody = document.getElementById('teacher-scores-tbody');
+            if (allStudentRecords.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada data nilai siswa.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = allStudentRecords.map(row => {
+                const avg = ((Number(row.skorDiskusi) + Number(row.skorKuis) + Number(row.skorProject) + Number(row.skorEvaluasi)) / 4).toFixed(1);
+                return `
+                    <tr class="hover:bg-butter-50/70 transition">
+                        <td class="py-3.5 px-4 text-xs text-slate-500">${row.waktu}</td>
+                        <td class="py-3.5 px-4 font-semibold text-babyblue-900">${row.nama}</td>
+                        <td class="py-3.5 px-4 text-slate-600">${row.kelas}</td>
+                        <td class="py-3.5 px-4 text-center font-medium text-babyblue-700">${row.skorDiskusi}</td>
+                        <td class="py-3.5 px-4 text-center font-medium text-butter-800">${row.skorKuis}</td>
+                        <td class="py-3.5 px-4 text-center font-medium text-babyblue-600">${row.skorProject}</td>
+                        <td class="py-3.5 px-4 text-center font-medium text-butter-900">${row.skorEvaluasi}</td>
+                        <td class="py-3.5 px-4 text-center font-bold bg-babyblue-50 text-babyblue-900">${avg}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportTableToCSV() {
+            let csv = "Waktu,Nama Siswa,Kelas,Skor Diskusi,Skor Kuis/Game,Skor Project,Skor Evaluasi,Rata-rata\n";
+            allStudentRecords.forEach(r => {
+                const avg = ((Number(r.skorDiskusi) + Number(r.skorKuis) + Number(r.skorProject) + Number(r.skorEvaluasi)) / 4).toFixed(1);
+                csv += `"${r.waktu}","${r.nama}","${r.kelas}",${r.skorDiskusi},${r.skorKuis},${r.skorProject},${r.skorEvaluasi},${avg}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Rekap_Nilai_Karier_BK_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+            showToast('File CSV berhasil diunduh untuk dibuka di Excel!', 'success');
+        }
+    </script>
+</body>
+</html>
